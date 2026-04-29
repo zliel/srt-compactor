@@ -2,13 +2,9 @@
 
 Python script that merges subtitle lines that are close in time, with sentences split by punctuation, for better flashcard mining.
 
-## Installation
-
-```bash
-pip install -e .
-```
-
 ## Usage
+
+After cloning the repository, as long as you have Python installed, you can run the script from the command line:
 
 ```bash
 python srt_compactor.py input.srt
@@ -25,4 +21,3 @@ Options:
 ```bash
 python srt_compactor.py video.srt -t 1.5 -c 100
 ```
-
