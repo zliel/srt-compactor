@@ -28,6 +28,11 @@ def strip_html_tags(text: str) -> str:
     return re.sub(r"<[^>]+>", "", text)
 
 
+def fix_hyphenation(text: str) -> str:
+    """Rejoin words broken across lines by hyphen (e.g., 'incom-\nplete' → 'incomplete')."""
+    return re.sub(r"-\s*\n", "", text)
+
+
 
 def parse_time(time_str: str) -> int:
     """Parse SRT time format (HH:MM:SS,mmm) to milliseconds."""

@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from srt_compactor import strip_html_tags, strip_non_speech
+from srt_compactor import strip_html_tags, fix_hyphenation
 
 
 class TestStripHtmlTags:
@@ -33,3 +33,21 @@ class TestStripHtmlTags:
         assert strip_html_tags("5 < 10") == "5 < 10"
 
 
+class TestFixHyphenation:
+    def test_rejoins_hyphenated_word(self):
+        assert fix_hyphenation("incom-\nplete") == "incomplete"
+
+    def test_rejoins_with_space_before_newline(self):
+        assert fix_hyphenation("incom- \nplete") == "incomplete"
+
+    def test_preserves_normal_hyphens(self):
+        assert fix_hyphenation("well-known") == "well-known"
+
+    def test_no_hyphenation_returns_unchanged(self):
+        assert fix_hyphenation("Hello world") == "Hello world"
+
+    def test_empty_string(self):
+        assert fix_hyphenation("") == ""
+
+    def test_multiple_hyphenations(self):
+        assert fix_hyphenation("un-\nbeliev-\nable") == "unbelievable"
