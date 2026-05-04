@@ -23,6 +23,12 @@ class Subtitle:
     end_ms: int
 
 
+def strip_html_tags(text: str) -> str:
+    """Remove HTML-like tags such as <i>, <b>, <font>, etc."""
+    return re.sub(r"<[^>]+>", "", text)
+
+
+
 def parse_time(time_str: str) -> int:
     """Parse SRT time format (HH:MM:SS,mmm) to milliseconds."""
     match = re.match(r"(\d{2}):(\d{2}):(\d{2}),(\d{3})", time_str)
