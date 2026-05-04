@@ -33,6 +33,34 @@ def fix_hyphenation(text: str) -> str:
     return re.sub(r"-\s*\n", "", text)
 
 
+def strip_formatting_codes(text: str) -> str:
+    """Remove ASS/SSA formatting codes like \\N, \\n, {pos(...)}, {an8}."""
+    text = re.sub(r"\\[Nn]", " ", text)
+    text = re.sub(r"\{[^}]+\}", "", text)
+    return text
+
+
+def remove_line_breaks(text: str) -> str:
+    """Replace all line breaks with spaces."""
+    return text.replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+
+
+def normalize_whitespace(text: str) -> str:
+    """Collapse multiple spaces, trim edges, and fix ellipsis spacing."""
+    text = re.sub(r" {2,}", " ", text)
+    text = re.sub(r" \.{3}", "...", text)
+    return text.strip()
+
+
+def clean_text(text: str) -> str:
+    """Apply all cleaning operations in the correct pipeline order."""
+    text = strip_html_tags(text)
+    text = fix_hyphenation(text)
+    text = strip_formatting_codes(text)
+    text = remove_line_breaks(text)
+    text = normalize_whitespace(text)
+    return text
+
 
 def parse_time(time_str: str) -> int:
     """Parse SRT time format (HH:MM:SS,mmm) to milliseconds."""
@@ -98,6 +126,7 @@ def parse_srt(content: str) -> list[Subtitle]:
             text = "\n".join(lines[2:])
             text = normalize_caps(text)
             text = strip_lead_in(text)
+            text = clean_text(text)
             
             subtitles.append(Subtitle(
                 index=index,
@@ -170,9 +199,9 @@ def merge_text_with_punctuation(text1: str, text2: str) -> str:
     text2 = text2.strip()
     
     if not text1:
-        return normalize_caps(text2)
+        return clean_text(normalize_caps(text2))
     if not text2:
-        return normalize_caps(text1)
+        return clean_text(normalize_caps(text1))
     
     text2 = normalize_caps(text2)
     last_punct = get_last_punctuation(text1)
@@ -182,7 +211,7 @@ def merge_text_with_punctuation(text1: str, text2: str) -> str:
     elif last_punct == ",":
         text2 = text2[0].lower() + text2[1:] if len(text2) > 0 else text2
     
-    return f"{text1} {text2}"
+    return clean_text(f"{text1} {text2}")
 
 
 def reindex_subtitles(subtitles: list[Subtitle]) -> None:
