@@ -9,27 +9,25 @@ description = "Merge subtitle lines that are close in time for better flashcard 
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [
-    { name = "SRT Compactor Contributors" },
-]
+authors = [{ name = "Zackary Liel" }]
 
 classifiers = [
-    "Development Status :: 4 - Beta",
-    "Environment :: Console",
-    "Intended Audience :: Education",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Topic :: Multimedia :: Video",
-    "Topic :: Education",
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Education",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+  "Topic :: Education",
 ]
 
 [project.urls]
-Homepage = "https://github.com/zplie/srt-compactor"
-Repository = "https://github.com/zplie/srt-compactor"
+Homepage = "https://github.com/zliel/srt-compactor"
+Repository = "https://github.com/zliel/srt-compactor"
 
 [project.scripts]
 srt-compactor = "srt_compactor:main"
