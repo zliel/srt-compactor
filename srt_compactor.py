@@ -6,6 +6,8 @@ Usage:
     python srt_compactor.py input.srt [--output output.srt] [--threshold 1.0] [--max-chars 80]
 """
 
+__version__ = "0.1.0"
+
 import argparse
 import re
 import sys
@@ -107,18 +109,19 @@ def strip_lead_in(text: str) -> str:
 
 def parse_srt(content: str) -> list[Subtitle]:
     """Parse SRT content into a list of Subtitle objects."""
+    content = content.lstrip("\ufeff")
     subtitles = []
     blocks = re.split(r"\n\s*\n", content.strip())
-    
+
     for block in blocks:
         block = block.strip()
         if not block:
             continue
-        
+
         lines = block.split("\n")
         if len(lines) < 3:
             continue
-        
+
         try:
             index = int(lines[0].strip())
             time_line = lines[1].strip()
@@ -127,63 +130,72 @@ def parse_srt(content: str) -> list[Subtitle]:
             text = normalize_caps(text)
             text = strip_lead_in(text)
             text = clean_text(text)
-            
-            subtitles.append(Subtitle(
-                index=index,
-                start_time=start_str,
-                end_time=end_str,
-                text=text,
-                start_ms=parse_time(start_str),
-                end_ms=parse_time(end_str)
-            ))
+
+            subtitles.append(
+                Subtitle(
+                    index=index,
+                    start_time=start_str,
+                    end_time=end_str,
+                    text=text,
+                    start_ms=parse_time(start_str),
+                    end_ms=parse_time(end_str),
+                )
+            )
         except (ValueError, IndexError):
+            print(
+                f"Warning: Skipping malformed subtitle block at index near '{lines[0].strip() if lines else '?'}'",
+                file=sys.stderr,
+            )
             continue
-    
+
     return subtitles
 
 
 def should_capitalize_after(punctuation: str) -> bool:
     """Return True if the next letter should be capitalized after this punctuation."""
-    return punctuation in ".!?"
+    return punctuation in (".", "?", "!")
 
 
-def merge_subtitles(subtitles: list[Subtitle], threshold_ms: int = 1000, max_chars: int = 80) -> list[Subtitle]:
+def merge_subtitles(
+    subtitles: list[Subtitle], threshold_ms: int = 1000, max_chars: int = 80
+) -> list[Subtitle]:
     """Merge subtitles that are close in time and within character limit."""
     if not subtitles:
         return []
-    
+
     merged = []
     current = subtitles[0]
-    
+
     for next_sub in subtitles[1:]:
         gap = next_sub.start_ms - current.end_ms
-        
+
         if gap <= threshold_ms:
             candidate_text = current.text + " " + next_sub.text
-            
+
             if len(candidate_text) <= max_chars:
                 merged_text = merge_text_with_punctuation(current.text, next_sub.text)
-                
+
                 current = Subtitle(
                     index=current.index,
                     start_time=current.start_time,
                     end_time=next_sub.end_time,
                     text=merged_text,
                     start_ms=current.start_ms,
-                    end_ms=next_sub.end_ms
+                    end_ms=next_sub.end_ms,
                 )
                 continue
-        
+
         merged.append(current)
         current = next_sub
-    
+
     merged.append(current)
-    
+
     reindex_subtitles(merged)
     return merged
 
 
 PUNCTUATION = ".!?,;:"
+
 
 def get_last_punctuation(text: str) -> str:
     """Get the last punctuation character from text."""
@@ -197,20 +209,20 @@ def merge_text_with_punctuation(text1: str, text2: str) -> str:
     """Merge two subtitle texts with smart punctuation handling."""
     text1 = text1.strip()
     text2 = text2.strip()
-    
+
     if not text1:
         return clean_text(normalize_caps(text2))
     if not text2:
         return clean_text(normalize_caps(text1))
-    
+
     text2 = normalize_caps(text2)
     last_punct = get_last_punctuation(text1)
-    
+
     if should_capitalize_after(last_punct):
         text2 = text2[0].upper() + text2[1:] if len(text2) > 0 else text2
     elif last_punct == ",":
         text2 = text2[0].lower() + text2[1:] if len(text2) > 0 else text2
-    
+
     return clean_text(f"{text1} {text2}")
 
 
@@ -223,41 +235,91 @@ def reindex_subtitles(subtitles: list[Subtitle]) -> None:
 def write_srt(subtitles: list[Subtitle]) -> str:
     """Write subtitles back to SRT format."""
     lines = []
-    
+
     for sub in subtitles:
         lines.append(str(sub.index))
         lines.append(f"{sub.start_time} --> {sub.end_time}")
         lines.append(sub.text)
         lines.append("")
-    
+
     return "\n".join(lines)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Merge close subtitle lines for flashcard mining")
-    parser.add_argument("input", help="Input SRT file")
-    parser.add_argument("-o", "--output", help="Output SRT file (default: input_compacted.srt)")
-    parser.add_argument("-t", "--threshold", type=float, default=1.0, 
-                        help="Time threshold in seconds (default: 1.0)")
-    parser.add_argument("-c", "--max-chars", type=int, default=80,
-                        help="Maximum characters in merged subtitle (default: 80)")
-    
+    parser = argparse.ArgumentParser(
+        description="Merge close subtitle lines for flashcard mining"
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"SRT Compactor v{__version__}"
+    )
+    parser.add_argument("input", help="Input SRT file (use '-' for stdin)")
+    parser.add_argument(
+        "-o", "--output", help="Output SRT file (default: input_compacted.srt)"
+    )
+    parser.add_argument(
+        "-t",
+        "--threshold",
+        type=float,
+        default=1.0,
+        help="Time threshold in seconds (default: 1.0)",
+    )
+    parser.add_argument(
+        "-c",
+        "--max-chars",
+        type=int,
+        default=80,
+        help="Maximum characters in merged subtitle (default: 80)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show statistics without writing output file",
+    )
+
     args = parser.parse_args()
-    
-    input_path = Path(args.input)
-    if not input_path.exists():
-        print(f"Error: File not found: {input_path}", file=sys.stderr)
-        sys.exit(1)
-    
-    output_path = Path(args.output) if args.output else input_path.with_name(f"{input_path.stem}_compacted.srt")
-    
-    content = input_path.read_text(encoding="utf-8")
+
+    if args.input == "-":
+        content = sys.stdin.buffer.read().decode("utf-8-sig")
+        input_path = None
+    else:
+        input_path = Path(args.input)
+        if not input_path.exists():
+            print(f"Error: File not found: {input_path}", file=sys.stderr)
+            sys.exit(1)
+        content = input_path.read_text(encoding="utf-8-sig")
+
+    if args.output:
+        output_path = Path(args.output)
+    elif args.input == "-":
+        output_path = None  # Will write to stdout
+    else:
+        output_path = Path(args.input).with_name(
+            f"{Path(args.input).stem}_compacted.srt"
+        )
+
     subtitles = parse_srt(content)
-    
-    merged = merge_subtitles(subtitles, threshold_ms=int(args.threshold * 1000), max_chars=args.max_chars)
-    
-    output_path.write_text(write_srt(merged), encoding="utf-8")
-    
+
+    merged = merge_subtitles(
+        subtitles, threshold_ms=int(args.threshold * 1000), max_chars=args.max_chars
+    )
+
+    if args.dry_run:
+        reductions = (
+            ((len(subtitles) - len(merged)) / len(subtitles) * 100) if subtitles else 0
+        )
+        print(f"Input subtitles: {len(subtitles)}")
+        print(f"Output subtitles: {len(merged)}")
+        print(
+            f"Reduction: {len(subtitles) - len(merged)} subtitles ({reductions:.1f}%)"
+        )
+        print(f"Threshold: {args.threshold}s, Max chars: {args.max_chars}")
+        return
+
+    if output_path:
+        output_path.write_text(write_srt(merged), encoding="utf-8")
+    else:
+        sys.stdout.write(write_srt(merged))
+
     print(f"Processed {len(subtitles)} subtitles -> {len(merged)} merged subtitles")
     print(f"Output written to: {output_path}")
 

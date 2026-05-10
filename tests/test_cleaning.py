@@ -4,7 +4,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from srt_compactor import strip_html_tags, fix_hyphenation, strip_formatting_codes, remove_line_breaks, normalize_whitespace, clean_text
+from srt_compactor import (
+    strip_html_tags,
+    fix_hyphenation,
+    strip_formatting_codes,
+    remove_line_breaks,
+    normalize_whitespace,
+    clean_text,
+)
 
 
 class TestStripHtmlTags:
@@ -110,7 +117,10 @@ class TestNormalizeWhitespace:
         assert normalize_whitespace("Wait ... what?") == "Wait... what?"
 
     def test_complex_whitespace_cleanup(self):
-        assert normalize_whitespace("  Hello    world  ...  goodbye  ") == "Hello world... goodbye"
+        assert (
+            normalize_whitespace("  Hello    world  ...  goodbye  ")
+            == "Hello world... goodbye"
+        )
 
     def test_empty_string(self):
         assert normalize_whitespace("") == ""
